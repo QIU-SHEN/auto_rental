@@ -123,7 +123,7 @@ public class AuthController {
      * @param token
      * @return
      */
-    @GetMapping("/getInfo")
+    @GetMapping("/info")
     public Result getUserInfo(String token) {
         //从securityContextHolder上下文中获取认证信息
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
