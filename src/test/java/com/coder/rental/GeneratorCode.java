@@ -27,7 +27,7 @@ public class GeneratorCode {
 
     private static final String[] TABLES={
             "auto_maker","auto_brand","auto_info",
-            "sys_dept","sys_permission","sys_user", "sys_role_permission","sys_user_role",
+            "sys_dept","sys_permission","sys_role","sys_user", "sys_role_permission","sys_user_role",
             "busi_customer","busi_maintain","busi_violation","busi_order","busi_rental_type"
     };
 

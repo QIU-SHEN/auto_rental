@@ -17,9 +17,12 @@ import com.coder.rental.vo.TokenVO;
 import com.coder.rental.vo.UserInfoVO;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.val;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -123,7 +126,7 @@ public class AuthController {
      * @param token
      * @return
      */
-    @GetMapping("/info")
+    @GetMapping("/getInfo")
     public Result getUserInfo(String token) {
         //从securityContextHolder上下文中获取认证信息
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -132,10 +135,10 @@ public class AuthController {
         }
 
         User user = (User) authentication.getPrincipal();
-        List<String> list = userService.selectRoleName(user.getId());
-        Object[] array = list.toArray();
-        /*Object[] array = user.getPermissionList().stream().filter(Objects::nonNull)
-                .map(Permission::getPermissionCode).toArray();*/
+        /*List<String> list = userService.selectRoleName(user.getId());
+        Object[] array = list.toArray();*/
+        Object[] array = user.getPermissionList().stream().filter(Objects::nonNull)
+                .map(Permission::getPermissionCode).toArray();
         UserInfoVO userInfoVO = new UserInfoVO(user.getId(),user.getUsername(),
                 user.getAvatar(),user.getNickname(),array);
         return Result.success(userInfoVO).setMsg("获取用户信息成功");
@@ -161,5 +164,28 @@ public class AuthController {
         permissionList.removeIf(permission -> Objects.equals(permission.getPermissionType(),2));
         List<RouteVO> routeVOList = RouteTreeUtils.buildRouteTree(permissionList, 0);
         return Result.success(routeVOList).setMsg("获取菜单列表成功");
+    }
+
+    /**
+     * 登出系统
+     * @param request
+     * @param response
+     * @return
+     */
+    @PostMapping("/logout")
+    public Result logout(HttpServletRequest request, HttpServletResponse response) {
+        String token = request.getHeader("token");
+        if (StrUtil.isEmpty(token)) {
+            token = request.getParameter("token");
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null) {
+            //用户一旦登出系统 清除redis中token
+            redisUtils.del("token:" + token);
+            SecurityContextLogoutHandler handler = new SecurityContextLogoutHandler();
+            handler.logout(request,response,authentication);
+            return Result.success().setMsg("登出成功");
+        }
+        return Result.fail().setMsg("登出失败");
     }
 }

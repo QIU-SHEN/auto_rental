@@ -2,6 +2,7 @@ package com.coder.rental.utils;
 
 import com.coder.rental.entity.Permission;
 import com.coder.rental.vo.RouteVO;
+import org.springframework.beans.BeanUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,5 +68,19 @@ public class RouteTreeUtils {
                 });
 
         return routeVOList;
+    }
+
+    public static List<Permission> buildMenuTree(List<Permission> list, int pid) {
+        List<Permission> menuList = new ArrayList<>();
+        Optional.ofNullable(list).orElse(new ArrayList<>())
+                .stream()
+                .filter(permission -> permission != null && permission.getPid() == pid)
+                .forEach(permission -> {
+                    Permission menu = new Permission();
+                    BeanUtils.copyProperties(permission, menu);
+                    menu.setChildren(buildMenuTree(menuList, permission.getId()));
+                    menuList.add(menu);
+                });
+        return menuList;
     }
 }
